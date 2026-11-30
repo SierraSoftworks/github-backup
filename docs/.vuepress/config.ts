@@ -1,6 +1,6 @@
 import { defineUserConfig, PageHeader } from 'vuepress'
 import { viteBundler } from '@vuepress/bundler-vite'
-import { themeClassic } from '@vuepress/theme-classic'
+import { classicTheme } from '@vuepress/theme-classic'
 import { path } from '@vuepress/utils'
 
 import { registerComponentsPlugin } from '@vuepress/plugin-register-components'
@@ -30,7 +30,7 @@ export default defineUserConfig({
     }],
   ],
 
-  bundler: viteBundler(),
+  bundler: viteBundler({ viteOptions: { ssr: { noExternal: ['@vuepress/theme-helper'] } } }),
 
   extendsPage(page, app) {
     const fixedHeaders = page.headers || []
@@ -39,7 +39,7 @@ export default defineUserConfig({
     page.headers = fixedHeaders;
   },
 
-  theme: themeClassic({
+  theme: classicTheme({
     logo: 'https://cdn.sierrasoftworks.com/logos/icon.png',
     logoDark: 'https://cdn.sierrasoftworks.com/logos/icon_light.png',
 
