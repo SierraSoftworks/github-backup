@@ -1,9 +1,13 @@
 ---
-home: true
+type: home
 
-actions:
-    - text: Get Started
-      link: /guide/
+hero:
+    name: GitHub Backup
+    tagline: Automatically backup your GitHub repositories.
+    actions:
+        - theme: brand
+          text: Get Started
+          link: /guide/
 
 features:
     - title: Multiple Sources
