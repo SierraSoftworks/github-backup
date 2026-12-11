@@ -1649,7 +1649,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "23347fa4a29a440eebf045d0bc21da465c0dc70434c2a4bcdfcc658f16c9e27e"
 dependencies = [
  "bstr",
- "hashbrown 0.17.1",
+ "hashbrown 0.16.1",
 ]
 
 [[package]]
@@ -4461,7 +4461,7 @@ dependencies = [
 [[package]]
 name = "tracing-batteries"
 version = "0.1.0"
-source = "git+https://github.com/sierrasoftworks/tracing-batteries-rs.git#47fab0cab8e41984a9706488b6527ac135ba1853"
+source = "git+https://github.com/sierrasoftworks/tracing-batteries-rs.git#6be937132393d20ed00c42e035ed40bb5f3d3454"
 dependencies = [
  "chrono",
  "hex",
