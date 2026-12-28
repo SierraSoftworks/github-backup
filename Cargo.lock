@@ -1649,7 +1649,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "23347fa4a29a440eebf045d0bc21da465c0dc70434c2a4bcdfcc658f16c9e27e"
 dependencies = [
  "bstr",
- "hashbrown 0.16.1",
+ "hashbrown 0.17.1",
 ]
 
 [[package]]
@@ -3119,9 +3119,9 @@ dependencies = [
 
 [[package]]
 name = "parse_link_header"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ebcfe88fd9bd48357f22de4899b780bb91cb1c71a65c177cd5cf4277cc30e80b"
+checksum = "bec98c206fc26cca5c3d54b241bb5c5bfcc0df5f66061375f55811f65e4224b7"
 dependencies = [
  "http 1.6.0",
 ]
