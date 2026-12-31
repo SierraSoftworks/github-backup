@@ -191,6 +191,7 @@ impl HttpFileEngine {
         let shasum_hex: String = shasum.iter().map(|b| format!("{b:02x}")).collect();
         if let Some(existing_sha256) = self.get_existing_sha256(&target_path).await
             && existing_sha256 == shasum_hex
+            && target_path.is_file()
         {
             tokio::fs::remove_file(&temp_path).await.map_err(|e| human_errors::wrap_user(
                     e,
@@ -313,6 +314,16 @@ mod tests {
             .expect("backup to succeed");
 
         assert!(matches!(state, BackupState::Unchanged(Some(msg)) if msg.starts_with("at sha256")));
+
+        // A leftover checksum alone cannot stand in for a missing backup.
+        std::fs::remove_file(&file_path).expect("remove backup");
+        let state = engine
+            .backup(&entity, temp_dir.path(), &cancel)
+            .await
+            .expect("restore missing backup");
+
+        assert!(matches!(state, BackupState::New(_)));
+        assert_eq!(std::fs::read(&file_path).expect("read backup"), test_data);
     }
 
     #[tokio::test]
