@@ -3,7 +3,8 @@ GitHub Backup is designed to run unattended on a schedule, which makes it
 important to know when a backup run fails to start or complete. To support this,
 GitHub Backup can report the state of each scheduled run to an HTTP-based cron
 monitoring service such as [Sentry Cron Monitors](https://docs.sentry.io/product/crons/),
-[Watchgoose](https://watchgoose.com) or [healthchecks.io](https://healthchecks.io/).
+[Watchgoose](https://watchgoose.com), [healthchecks.io](https://healthchecks.io/) or
+[Heartbell](https://heartbell.dev/?ref=github-backup).
 
 Whenever a backup run starts or completes, GitHub Backup will make a simple HTTP
 `GET` request to the URL you've configured for that state, allowing your
@@ -83,3 +84,16 @@ ping:
   success: https://hc-ping.com/your-uuid
   failure: https://hc-ping.com/your-uuid/fail
 ```
+
+### Heartbell
+[Heartbell](https://heartbell.dev/?ref=github-backup) uses Healthchecks-compatible
+ping URLs, with the same `/start` and `/fail` suffixes.
+
+```yaml
+ping:
+  start: https://heartbell.dev/p/your-uuid/start
+  success: https://heartbell.dev/p/your-uuid
+  failure: https://heartbell.dev/p/your-uuid/fail
+```
+
+Set the check's period and grace time to match the backup schedule.
