@@ -106,9 +106,6 @@ impl GitEngine {
             &["Make sure that your internet connectivity is working correctly, and that your local git configuration is able to clone this repo."],
         )?;
 
-        trace!("Configure fallback committer information");
-        self.ensure_committer(&repository)?;
-
         trace!("Configuring core.bare for Git repository");
         self.update_config(&repository, |c| {
             c.set_raw_value(gix::config::tree::Core::BARE, "true").wrap_system_err(
@@ -135,23 +132,7 @@ impl GitEngine {
         cancel: &AtomicBool,
     ) -> Result<BackupState, human_errors::Error> {
         trace!("Opening repository {}", target.display());
-        {
-            let repository = gix::open(target).wrap_user_err(
-                format!(
-                    "Failed to open the repository '{}' at '{}'",
-                    repo.clone_url,
-                    target.display()
-                ),
-                &["Make sure that the target directory is a valid git repository."],
-            )?;
-            self.ensure_committer(&repository)?;
-        }
-
-        // Re-open the repository to pick up any config changes made by ensure_committer
-        // (e.g. the gitoxide committer fallback written to the on-disk config).
-        // The in-memory config of a gix::Repository is loaded at open time, so
-        // writes made via update_config are not visible until the repo is reopened.
-        let repository = gix::open(target).wrap_user_err(
+        let mut repository = gix::open(target).wrap_user_err(
             format!(
                 "Failed to open the repository '{}' at '{}'",
                 repo.clone_url,
@@ -159,6 +140,7 @@ impl GitEngine {
             ),
             &["Make sure that the target directory is a valid git repository."],
         )?;
+        self.ensure_committer(&mut repository)?;
 
         let original_head = repository.head_id().ok();
 
@@ -543,25 +525,16 @@ impl GitEngine {
         }
     }
 
-    fn ensure_committer(&self, repo: &gix::Repository) -> Result<(), human_errors::Error> {
-        if repo.committer().is_none() {
-            self.update_config(repo, |cfg| {
-                cfg.set_raw_value(
-                    gix::config::tree::gitoxide::Committer::NAME_FALLBACK,
-                    "github-backup",
-                )
-                .expect("works - statically known");
-                cfg.set_raw_value(
-                    gix::config::tree::gitoxide::Committer::EMAIL_FALLBACK,
-                    "github-backup@sierrasoftworks.github.io",
-                )
-                .expect("works - statically known");
-
-                Ok(())
-            })
-        } else {
-            Ok(())
-        }
+    /// Fetching writes reflog entries, which need a committer. The fallback is
+    /// installed in memory because gix ignores repository-local configuration
+    /// when the repository is owned by another user.
+    fn ensure_committer(&self, repo: &mut gix::Repository) -> Result<(), human_errors::Error> {
+        repo.committer_or_set_fallback("github-backup", "github-backup@sierrasoftworks.github.io")
+            .wrap_system_err(
+                "Unable to configure a fallback git committer for the repository.",
+                &["Please report this issue to us on GitHub."],
+            )?;
+        Ok(())
     }
 
     fn update_config<U>(
@@ -652,6 +625,26 @@ mod tests {
                 oauth_refresh_token: None,
             }
         );
+    }
+
+    #[rstest]
+    #[case::owned_by_us(gix::sec::Trust::Full)]
+    #[case::owned_by_someone_else(gix::sec::Trust::Reduced)]
+    fn test_ensure_committer(#[case] trust: gix::sec::Trust) {
+        let temp_dir = tempfile::tempdir().expect("a temporary directory");
+        gix::init(temp_dir.path()).expect("a git repository");
+        // Isolated, so the developer's own git identity can't satisfy the test.
+        let mut repo = gix::open_opts(
+            temp_dir.path(),
+            gix::open::Options::isolated().with_trust(trust),
+        )
+        .expect("the repository to open");
+
+        GitEngine
+            .ensure_committer(&mut repo)
+            .expect("a committer to be configured");
+
+        assert!(repo.committer().is_some(), "reflog writes need a committer");
     }
 
     #[cfg_attr(feature = "pure_tests", ignore)]
